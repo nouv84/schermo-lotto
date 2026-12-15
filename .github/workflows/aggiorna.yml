@@ -2,7 +2,7 @@ name: Aggiorna numeri
 
 on:
   schedule:
-    - cron: '*/5 * * * *'   # ogni 5 minuti (GitHub a volte ritarda di qualche minuto)
+    - cron: '2-59/5 * * * *'   # ogni 5 minuti, a :02 :07 :12... (GitHub a volte ritarda)
   workflow_dispatch:         # pulsante "Run workflow" per lanciarlo a mano
 
 permissions:
