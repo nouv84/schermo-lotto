@@ -1,0 +1,951 @@
+<!doctype html>
+<!-- SCHERMO-LOTTO-PAGINA -->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estrazioni del Lotto</title>
+<style>
+  :root {
+    /* colori ispirati a lotto-italia.it */
+    --sfondo: #eef1f5;
+    --pannello: #ffffff;
+    --riga: #ffffff;
+    --bordo: #d6dee9;
+    --testo: #003668;
+    --tenue: #5b6b80;
+    --blu: #003668;
+    --blu-scuro: #00305d;
+    --numero-sfondo: #003668;
+    --numero-testo: #ffffff;
+    --arancio: #f58220;
+    --giallo: #fcd34d;
+    --oro: #f58220;
+    --avviso: #d32f1e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  #notte { display: none; position: fixed; inset: 0; background: #000; z-index: 1000; }
+  html, body { height: 100%; }
+  body {
+    background: var(--sfondo);
+    color: var(--testo);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    overflow: hidden;
+    cursor: none;
+  }
+  .pagina {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 1.6vh;
+    padding: 2vh 2.2vw;
+  }
+
+  /* ---------- intestazione ---------- */
+  header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 2vw;
+    align-items: center;
+    background: var(--blu);
+    color: #ffffff;
+    margin: -2vh -2.2vw 0;
+    padding: 1.6vh 2.2vw;
+    border-bottom: 0.6vh solid var(--arancio);
+  }
+  .titolo { font-size: 4.6vh; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+  .titolo span { color: var(--oro); }
+  .data { font-size: 4vh; font-weight: 600; text-align: center; }
+  .data small { display: block; font-size: 2.2vh; font-weight: 400; color: #bcd0e6; }
+  .orologio { font-size: 4.6vh; font-weight: 300; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---------- ruote ---------- */
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2.4vw;
+    min-height: 0;
+  }
+  .colonna { display: grid; gap: 1.1vh; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+  .ruota {
+    display: grid;
+    grid-template-columns: 12.5vw repeat(5, 1fr);
+    align-items: center;
+    gap: 0.8vw;
+    background: var(--riga);
+    border: 1px solid var(--bordo);
+    border-radius: 1.2vh;
+    padding: 0 1vw;
+    min-height: 0;
+    box-shadow: 0 0.3vh 0.8vh rgba(0, 54, 104, 0.08);
+  }
+  .ruota .nome {
+    font-size: 3vh;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .ruota.nazionale .nome { color: var(--oro); }
+  .numero {
+    height: 78%;
+    max-height: 11vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--numero-sfondo);
+    color: var(--numero-testo);
+    border-radius: 1vh;
+    font-size: 6vh;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- 10eLotto ---------- */
+  .dieci {
+    background: var(--pannello);
+    border: 1px solid var(--bordo);
+    border-radius: 1.2vh;
+    padding: 1.2vh 1vw;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 0.8vh;
+    min-height: 0;
+  }
+  .dieci .testa { display: flex; justify-content: space-between; align-items: center; }
+  .dieci h2 { font-size: 2.3vh; font-weight: 700; color: var(--tenue); }
+  .dieci h2 b { color: #004c93; }
+  .dieci .griglia { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.6vh 0.5vw; }
+  .dieci .n {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--numero-sfondo); color: var(--numero-testo);
+    border-radius: 0.7vh; font-size: 2.8vh; font-weight: 800; padding: 0.2vh 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .dieci .speciali { display: flex; gap: 1.2vw; align-items: center; font-size: 2.2vh; color: var(--tenue); }
+  .dieci .speciali .n { background: var(--giallo); color: var(--blu-scuro); padding: 0 0.6vw; display: inline-flex; margin-left: 0.4vw; font-size: 2.4vh; }
+
+  /* ---------- piede ---------- */
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.8vh;
+    color: var(--tenue);
+  }
+  footer .stato.problema { color: var(--avviso); font-weight: 700; font-size: 2.2vh; }
+
+  .attesa {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4vh; color: var(--tenue); text-align: center; line-height: 1.5;
+  }
+
+
+  /* ---------- rotazione ---------- */
+  main { transition: opacity 0.6s ease; }
+  main.nascosto { opacity: 0; }
+  .titolo small { display: block; font-size: 2.2vh; font-weight: 500; color: #bcd0e6; letter-spacing: 0; }
+  .puntini { display: flex; gap: 0.6vw; }
+  .puntini i { width: 1.1vh; height: 1.1vh; border-radius: 50%; background: #c3cedc; }
+  .puntini i.attivo { background: var(--oro); }
+
+  /* ritardatari: numero grande + ritardo piccolo sotto */
+  .numero.doppio { flex-direction: column; line-height: 1; gap: 0.3vh; font-size: 5vh; height: 86%; }
+  .numero.doppio small { font-size: 1.9vh; font-weight: 700; color: #bcd0e6; }
+  .numero.centenario { background: var(--arancio); }
+  .numero.centenario small { color: #fff1e3; }
+
+  /* statistiche del mese */
+  .ruota.mese { grid-template-columns: 12vw repeat(3, minmax(0, 0.75fr)) minmax(0, 1.25fr) minmax(0, 1.75fr); gap: 0.6vw; }
+  .ruota.mese .numero { font-size: 5.2vh; }
+  .ruota.mese .numero.testo { font-size: 3vh; white-space: nowrap; background: #dbe7f3; color: var(--blu); }
+
+  /* riquadro spiegazione */
+  .spiega {
+    background: var(--pannello); border: 1px solid var(--bordo); border-radius: 1.2vh;
+    padding: 1.4vh 1.4vw; font-size: 2.3vh; line-height: 1.4; color: var(--tenue);
+    display: flex; flex-direction: column; justify-content: center; gap: 0.6vh;
+  }
+  .spiega b { color: var(--testo); }
+
+  /* SimbolLotto */
+  .simbolotto { grid-column: 1 / -1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5vh; }
+  .simbolotto h2 { font-size: 5vh; font-weight: 700; color: var(--tenue); }
+  .simbolotto h2 b { color: var(--oro); }
+  .simboli { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2vw; width: 100%; }
+  .simbolo {
+    background: #ffffff; color: var(--blu); border-radius: 2vh; border: 1px solid var(--bordo);
+    border-top: 1vh solid var(--arancio); box-shadow: 0 0.6vh 1.6vh rgba(0, 54, 104, 0.12);
+    display: flex; flex-direction: column; align-items: center; padding: 3vh 1vw; gap: 1.5vh;
+  }
+  .simbolo .emoji { font-size: 14vh; line-height: 1.1; font-family: "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+  .simbolo .num { font-size: 7vh; font-weight: 800; line-height: 1; }
+  .simbolo .nome { font-size: 3.4vh; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; text-align: center; }
+
+
+  /* ---------- MillionDay (colori di lotto-italia.it/millionday) ---------- */
+  #dx.tema-md main { background: #e9f6f9; }
+  #dx.tema-md header {
+    background: linear-gradient(270deg, #00417d 0%, #002242 100%);
+    border-bottom: none;
+    box-shadow: inset 0 -0.7vh 0 0 transparent;
+    position: relative;
+  }
+  #dx.tema-md header::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -0.7vh; height: 0.7vh;
+    background: linear-gradient(90deg, #fb7f1c 0 25%, #0ac0d9 25% 50%, #044795 50% 75%, #febe06 75% 100%);
+  }
+  #dx.tema-md .titolo span { color: #61c2d8; }
+  .md { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.4vw; margin-top: 1vh; }
+  .md-blocco {
+    background: #ffffff; border-radius: 2vh; border: 1px solid #c9e7ef;
+    border-top: 1.2vh solid #61c2d8; box-shadow: 0 0.6vh 1.6vh rgba(0, 34, 66, 0.12);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 3vh 2vw;
+  }
+  .md-ora { font-size: 4.6vh; font-weight: 800; color: #002242; }
+  .md-ora span { color: #008a9a; }
+  .md-etichetta { font-size: 2.6vh; font-weight: 700; color: #5b6b80; text-transform: uppercase; letter-spacing: 0.08em; }
+  .md-palline { display: flex; gap: 1.2vw; justify-content: center; }
+  .md-palla {
+    width: 12vh; height: 12vh; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: #008a9a; color: #ffffff; font-size: 6vh; font-weight: 800;
+    box-shadow: inset 0 -0.6vh 0 #007381; font-variant-numeric: tabular-nums;
+  }
+  .md-palline.extra .md-palla { width: 8.5vh; height: 8.5vh; font-size: 4.2vh; background: #fb7f1c; box-shadow: inset 0 -0.5vh 0 #d9650a; }
+  .md-extra-titolo { font-size: 3vh; font-weight: 800; font-style: italic; }
+  .md-extra-titolo b { color: #044795; } .md-extra-titolo i { color: #fb7f1c; font-style: italic; }
+  .md-attesa { font-size: 3.4vh; color: #5b6b80; text-align: center; line-height: 1.5; }
+  .md-attesa b { color: #002242; }
+
+
+  /* ---------- estrazioni precedenti: intestazione grigio-blu ---------- */
+  #dx.tema-prec header { background: #4b5f78; border-bottom-color: #9aa8b8; }
+  #dx.tema-prec .titolo span { color: var(--giallo); }
+  .prec {
+    --prec-nome: 12vw;
+    grid-column: 1 / -1; display: grid; gap: 0.7vh 1.4vw; min-height: 0;
+    grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr);
+  }
+  .prec-data {
+    text-align: center; font-size: 3.2vh; font-weight: 800; color: #ffffff; background: #4b5f78;
+    border-radius: 1vh; padding: 0.6vh 0.5vw; white-space: nowrap; overflow: hidden;
+  }
+  .prec-nome { display: flex; align-items: center; font-size: 3vh; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+  .prec-nome.nazionale { color: var(--arancio); }
+  .prec-gruppo {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; min-height: 0;
+    background: #ffffff; border: 1px solid var(--bordo); border-radius: 1vh; padding: 0 0.8vw;
+  }
+  .prec-gruppo span { text-align: center; font-size: 4.2vh; font-weight: 800; color: var(--blu); font-variant-numeric: tabular-nums; }
+
+  /* ---------- estrazioni durante le feste ---------- */
+  .feste { grid-column: 1 / -1; display: grid; gap: 1.2vh; min-height: 0; grid-auto-rows: minmax(0, 14vh); align-content: center; }
+  .festa {
+    display: grid; grid-template-columns: minmax(0, 1fr) 7vh minmax(0, 1.25fr); align-items: center; gap: 1.5vw;
+    background: #ffffff; border: 1px solid var(--bordo); border-left: 1.2vh solid var(--blu);
+    border-radius: 1.4vh; padding: 0.8vh 2vw; box-shadow: 0 0.3vh 0.8vh rgba(0, 54, 104, 0.08); min-height: 0;
+  }
+  .festa.orario { border-left-color: var(--arancio); }
+  .festa.oggi { background: #fff6dc; border-color: var(--giallo); }
+  .festa .quando { font-size: 4.4vh; font-weight: 800; line-height: 1.1; }
+  .festa .quando small { display: block; font-size: 2.6vh; font-weight: 600; color: var(--tenue); }
+  .festa .freccia { font-size: 6vh; font-weight: 800; color: var(--arancio); text-align: center; line-height: 1; }
+  .festa .dopo { font-size: 4.4vh; font-weight: 800; color: var(--arancio); line-height: 1.1; }
+  .festa .dopo small { display: block; font-size: 2.6vh; font-weight: 600; color: var(--tenue); }
+  .festa.orario .dopo { color: var(--blu); font-size: 3.8vh; }
+  .festa.orario .dopo b { color: var(--arancio); }
+  .festa .bollino { display: inline-block; background: var(--arancio); color: #fff; font-size: 2.4vh; font-weight: 800;
+    border-radius: 0.8vh; padding: 0.2vh 0.8vw; margin-left: 0.8vw; vertical-align: middle; letter-spacing: 0.05em; }
+  .feste-nota { font-size: 3.2vh; font-weight: 700; text-align: center; color: var(--blu); }
+  .feste-nota b { color: var(--arancio); }
+
+
+
+  /* ================= SCHERMO DIVISO IN DUE META' =================
+     a sinistra sempre l'ultima estrazione, a destra le altre schermate a rotazione */
+  .pagina { padding: 0; gap: 0; grid-template-rows: minmax(0, 1fr) auto; }
+  .meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .pannello { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; }
+  .pannello header {
+    margin: 0; padding: 1.3vh 1.6vw; min-height: 10.5vh;
+    grid-template-columns: minmax(0, 1fr) auto; gap: 1.2vw; position: relative;
+  }
+  #dx header { box-shadow: inset 0.25vw 0 0 rgba(255, 255, 255, 0.35); }
+  .pannello .testi { min-width: 0; display: flex; flex-direction: column; gap: 0.4vh; }
+  .pannello .titolo { font-size: 3.9vh; overflow: hidden; text-overflow: ellipsis; }
+  .pannello .data { font-size: 2.5vh; font-weight: 600; text-align: left; color: #dce7f3;
+                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pannello .orologio { font-size: 4.6vh; }
+  .pannello main { padding: 1.4vh 1.2vw; grid-template-columns: minmax(0, 1fr); gap: 1vh; }
+  #dx main { border-left: 0.25vw solid #d6dee9; }
+  footer { padding: 0.7vh 1.6vw 0.9vh; font-size: 1.6vh; gap: 2vw; }
+  footer #fonte { text-align: right; }
+
+  /* righe delle ruote: una sola colonna di 11 ruote */
+  .colonna { grid-template-rows: repeat(11, minmax(0, 1fr)) auto; grid-auto-rows: auto; gap: 0.7vh; }
+  .ruota { grid-template-columns: 9.6vw repeat(5, minmax(0, 1fr)); gap: 0.6vw; padding: 0 0.8vw; border-radius: 1vh; }
+  .ruota .nome { font-size: 2.5vh; }
+  .numero { height: 84%; font-size: 4.5vh; border-radius: 0.8vh; line-height: 1; overflow: hidden; }
+  .dieci { padding: 0.8vh 0.8vw; gap: 0.6vh; }
+  .dieci h2 { font-size: 2.1vh; }
+  .dieci .speciali { font-size: 2vh; gap: 0.8vw; }
+  .dieci .speciali .n { font-size: 2.3vh; }
+  .dieci .griglia { gap: 0.5vh 0.4vw; }
+  .dieci .n { font-size: 2.5vh; }
+
+  /* ritardatari e statistiche del mese */
+  .numero.doppio { font-size: 3.4vh; gap: 0.1vh; height: 92%; }
+  .numero.doppio small { font-size: 1.45vh; }
+  .spiega { font-size: 1.75vh; padding: 0.7vh 1vw; gap: 0.3vh; line-height: 1.3; }
+  .ruota.mese { grid-template-columns: 9.6vw repeat(3, minmax(0, 0.7fr)) minmax(0, 1.2fr) minmax(0, 1.6fr); gap: 0.5vw; }
+  .ruota.mese .numero { font-size: 3.9vh; }
+  .ruota.mese .numero.testo { font-size: 2.3vh; }
+
+  /* estrazioni precedenti */
+  .prec { --prec-nome: 8.4vw; gap: 0.6vh 0.8vw; }
+  .prec-data { font-size: 2.2vh; padding: 0.5vh 0.3vw; }
+  .prec-nome { font-size: 2.1vh; }
+  .prec-gruppo { padding: 0.5vh 0.3vw; border-radius: 0.8vh; gap: 0.25vw; background: transparent; border: none; }
+  .prec-gruppo span {
+    font-size: 2.6vh; height: 100%; display: flex; align-items: center; justify-content: center;
+    background: #ffffff; border: 1px solid var(--bordo); border-radius: 0.6vh;
+  }
+
+  /* feste */
+  .feste { grid-auto-rows: minmax(0, 12.5vh); gap: 1vh; }
+  .festa { grid-template-columns: minmax(0, 1fr) 3.4vw minmax(0, 1.15fr); gap: 0.8vw; padding: 0.6vh 1.1vw; border-left-width: 0.9vh; }
+  .festa .quando, .festa .dopo { font-size: 2.9vh; }
+  .festa .quando small, .festa .dopo small { font-size: 1.85vh; }
+  .festa.orario .dopo { font-size: 2.6vh; }
+  .festa .freccia { font-size: 4vh; }
+  .festa .bollino { font-size: 1.7vh; margin-left: 0.5vw; }
+  .feste-nota { font-size: 2.4vh; }
+
+  /* MillionDay: le due estrazioni una sopra l'altra */
+  .md { grid-template-columns: minmax(0, 1fr); gap: 1.4vh; margin-top: 0; }
+  .md-blocco { gap: 1.1vh; padding: 1.4vh 1vw; border-top-width: 0.8vh; border-radius: 1.4vh; }
+  .md-ora { font-size: 3.2vh; }
+  .md-etichetta { font-size: 1.8vh; }
+  .md-palline { gap: 0.8vw; }
+  .md-palla { width: 8.6vh; height: 8.6vh; font-size: 4.5vh; }
+  .md-palline.extra .md-palla { width: 6vh; height: 6vh; font-size: 3vh; }
+  .md-extra-titolo { font-size: 2.2vh; }
+  .md-attesa { font-size: 2.8vh; }
+
+  /* SimbolLotto */
+  .simbolotto { gap: 3vh; }
+  .simbolotto h2 { font-size: 3.6vh; }
+  .simboli { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6vh 1vw; }
+  .simbolo { padding: 1.6vh 0.6vw; gap: 0.8vh; border-radius: 1.4vh; border-top-width: 0.8vh; }
+  .simbolo .emoji { font-size: 9vh; }
+  .simbolo .num { font-size: 4.6vh; }
+  .simbolo .nome { font-size: 2.2vh; }
+
+  .attesa { font-size: 3vh; }
+</style>
+</head>
+<body>
+<div id="notte"></div>
+<div class="pagina">
+  <div class="meta">
+    <section class="pannello" id="sx">
+      <header>
+        <div class="testi">
+          <div class="titolo" id="titoloSx">Estrazione del <span>Lotto</span></div>
+          <div class="data" id="dataSx">&nbsp;</div>
+        </div>
+        <div class="orologio" id="orologio">&nbsp;</div>
+      </header>
+      <main id="ultima">
+        <div class="attesa">In attesa dei numeri…</div>
+      </main>
+    </section>
+    <section class="pannello" id="dx">
+      <header>
+        <div class="testi">
+          <div class="titolo" id="titolo">&nbsp;</div>
+          <div class="data" id="data">&nbsp;</div>
+        </div>
+      </header>
+      <main id="contenuto">
+        <div class="attesa">Caricamento…</div>
+      </main>
+    </section>
+  </div>
+  <footer>
+    <div class="stato" id="stato">&nbsp;</div>
+    <div class="puntini" id="puntini"></div>
+    <div id="fonte">&nbsp;</div>
+  </footer>
+</div>
+
+<script>
+  // ================== IMPOSTAZIONI ==================
+  // Per quanti secondi resta visibile ogni schermata (0 = non mostrarla)
+  var DURATA = {
+    precedenti:  60,    // tabella con le 3 estrazioni prima dell'ultima
+    feste:       45,
+    millionday:  60,
+    ritardatari: 45,
+    mese:        45,
+    simbolotto:  30
+  };
+
+  // Estrazioni spostate o con orario diverso per le feste (fonte: lotto-italia.it).
+  // Ogni riga resta sullo schermo fino al giorno indicato in "fino" (compreso);
+  // quando sono passate tutte, la schermata sparisce da sola.
+  var FESTE = [
+    { fino: '20261209', quando: 'Martedì 8 dicembre', perche: 'Immacolata',   dopo: 'Mercoledì 9 dicembre' },
+    { fino: '20261224', quando: 'Giovedì 24 dicembre', perche: 'Vigilia di Natale', orario: true },
+    { fino: '20261228', quando: 'Venerdì 25 dicembre', perche: 'Natale',       dopo: 'Lunedì 28 dicembre' },
+    { fino: '20261229', quando: 'Sabato 26 dicembre',  perche: 'Santo Stefano', dopo: 'Martedì 29 dicembre' },
+    { fino: '20261230', quando: 'Martedì 29 dicembre', perche: 'Estrazione ordinaria', dopo: 'Mercoledì 30 dicembre' },
+    { fino: '20261231', quando: 'Giovedì 31 dicembre', perche: 'San Silvestro', orario: true }
+  ];
+  var FESTE_ORARIO = 'Giocate fino alle <b>18:00</b><br>Estrazione alle <b>18:30</b>';
+  var FESTE_NOTA = 'Dal <b>28</b> al <b>30 dicembre</b>: tre estrazioni in tre giorni di fila';
+
+  // Orario in cui lo schermo è acceso; il resto del tempo è tutto nero
+  // (sul televisore OLED il nero spegne i pixel e lo protegge).
+  // Per un giorno di chiusura scrivere: null    Per tenerlo sempre acceso: ['00:00', '24:00']
+  // Con la pausa a metà giornata: ['09:00', '12:30', '16:00', '19:30']
+  var ORARIO_SCHERMO = {
+    lunedi:    ['07:15', '19:45'],
+    martedi:   ['07:15', '19:45'],
+    mercoledi: ['07:15', '19:45'],
+    giovedi:   ['07:15', '19:45'],
+    venerdi:   ['07:15', '19:45'],
+    sabato:    ['07:15', '19:45'],
+    domenica:  ['09:00', '12:30']
+  };
+  // Giorni con un orario diverso dal solito (anno-mese-giorno). Le date passate si possono lasciare.
+  var ORARIO_SPECIALE = {
+    '2026-12-20': ['09:00', '12:30', '16:00', '19:30'],
+    '2026-12-25': null,   // Natale: chiuso
+    '2026-12-26': null,   // Santo Stefano: chiuso
+    '2026-12-27': ['09:00', '12:30', '16:00', '19:30'],
+    '2027-01-01': null,   // Capodanno: chiuso
+    '2027-01-03': ['09:00', '12:30', '16:00', '19:30']
+  };
+  // ==================================================
+
+  var ORDINE = ['BA', 'CA', 'FI', 'GE', 'MI', 'NA', 'PA', 'RM', 'TO', 'VE', 'RN'];
+  var NOMI = { BA: 'Bari', CA: 'Cagliari', FI: 'Firenze', GE: 'Genova', MI: 'Milano', NA: 'Napoli',
+               PA: 'Palermo', RM: 'Roma', TO: 'Torino', VE: 'Venezia', RN: 'Nazionale' };
+  var SIGLA_DA_NOME = {};
+  Object.keys(NOMI).forEach(function (k) { SIGLA_DA_NOME[NOMI[k].toUpperCase()] = k; });
+
+  var FONTE_UFFICIALE = 'Fonte: lotto-italia.it · Fa fede il Bollettino Ufficiale · Il gioco è vietato ai minori e può causare dipendenza patologica';
+  var FONTE_STAT = 'Statistiche: stampe.alecama.link · Valore puramente statistico · Il gioco è vietato ai minori e può causare dipendenza patologica';
+
+  var schermate = ['precedenti', 'feste', 'millionday', 'ritardatari', 'mese', 'simbolotto'];
+  function durata(nome) { return DURATA[nome.replace(/\d+$/, '')] || 0; }
+
+  var indice = 0;
+  var timer = null;
+  var cacheStat = { firma: '', dati: null };
+
+  // ---------- utilità ----------
+  function el(tag, classe, testo) {
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (testo !== undefined && testo !== null) e.textContent = testo;
+    return e;
+  }
+  function testo(nodo) { return nodo ? nodo.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function dataDaStringa(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }
+  function ora(d) { return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+  function giornoLungo(d) {
+    return d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  function ddmmyyyy(s) { return s.slice(6, 8) + '/' + s.slice(4, 6) + '/' + s.slice(0, 4); }
+
+  var testaPendente = null;
+  function impostaTesta(titoloHtml, data, fonte, tema) {
+    testaPendente = { titolo: titoloHtml, data: data || '', fonte: fonte, tema: tema || '' };
+  }
+  function applicaTesta() {
+    if (!testaPendente) return;
+    document.getElementById('titolo').innerHTML = testaPendente.titolo;
+    document.getElementById('data').textContent = testaPendente.data;
+    document.getElementById('dx').className = 'pannello ' + testaPendente.tema;
+  }
+
+  function dueColonne(righe, extra) {
+    var sx = el('div', 'colonna'), dx = el('div', 'colonna');
+    // schermo diviso: tutte le ruote in una sola colonna
+    righe.forEach(function (r) { sx.appendChild(r); });
+    if (extra) sx.appendChild(extra);
+    return [sx];
+  }
+
+  // ---------- lettura statistiche (pagine di stampe.alecama.link) ----------
+  function leggiStatistiche() {
+    var S = window.LOTTO_STATISTICHE;
+    if (!S) return null;
+    var firma = S.scaricato || '';
+    if (firma === cacheStat.firma) return cacheStat.dati;
+    var p = new DOMParser();
+    var out = { ritardatari: null, mese: null, simbolotto: null, millionday: null, lotto: null };
+
+    try {
+      if (S.ritardatari) {
+        var d = p.parseFromString(S.ritardatari, 'text/html');
+        var ruote = {};
+        d.querySelectorAll('.ruota-card').forEach(function (c) {
+          var sigla = SIGLA_DA_NOME[testo(c.querySelector('.ruota-titolo')).toUpperCase()];
+          if (!sigla) return;
+          ruote[sigla] = Array.prototype.map.call(c.querySelectorAll('.ritardo-blocco'), function (b) {
+            return { n: testo(b.querySelector('.palla-numero')), r: testo(b.querySelector('.valore-ritardo')),
+                     cento: b.classList.contains('is-centenario') };
+          });
+        });
+        if (Object.keys(ruote).length >= 11)
+          out.ritardatari = { ruote: ruote, info: testo(d.querySelector('.info-concorso')) };
+      }
+    } catch (e) { }
+
+    try {
+      if (S.stat_lotto_mese) {
+        var d2 = p.parseFromString(S.stat_lotto_mese, 'text/html');
+        var righe = {};
+        d2.querySelectorAll('tr').forEach(function (tr) {
+          var sigla = SIGLA_DA_NOME[testo(tr.querySelector('.ruota-name')).toUpperCase()];
+          if (!sigla) return;
+          righe[sigla] = {
+            freq: Array.prototype.map.call(tr.querySelectorAll('.cella-num-singolo'), testo),
+            ambo: testo(tr.querySelector('.sint-ambo')),
+            terno: testo(tr.querySelector('.sint-terno'))
+          };
+        });
+        var titolo = testo(d2.querySelector('h1'));
+        var mese = (titolo.split(/[–-]/).pop() || '').trim().toLowerCase();
+        if (Object.keys(righe).length >= 11)
+          out.mese = { ruote: righe, mese: mese, info: testo(d2.querySelector('.info-concorso')) };
+      }
+    } catch (e) { }
+
+    try {
+      if (S.lotto) {
+        var d3 = p.parseFromString(S.lotto, 'text/html');
+        var box = d3.querySelector('.box-simbolotto');
+        var dataTxt = '';
+        d3.querySelectorAll('.info-concorso').forEach(function (n) {
+          var m = testo(n).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+          if (m && !dataTxt) dataTxt = m[3] + m[2] + m[1];
+        });
+        // Estrazione del Lotto completa (riserva se il sito ufficiale non risponde)
+        var perRuota = [];
+        d3.querySelectorAll('tr').forEach(function (tr) {
+          var sigla = SIGLA_DA_NOME[testo(tr.querySelector('.ruota-name')).toUpperCase()];
+          if (!sigla) return;
+          perRuota.push({ ruota: sigla, numeri: Array.prototype.map.call(tr.querySelectorAll('.num-estratto'), function (x) { return +testo(x); }) });
+        });
+        if (dataTxt && perRuota.length >= 11) {
+          var ris = { estrazione: perRuota };
+          var dieci = d3.querySelector('.box-dieci');
+          if (dieci) {
+            ris.numeriVincenti = Array.prototype.map.call(dieci.querySelectorAll('.dieci-riga .pallina-lotto'), function (x) { return +testo(x); });
+            var spec = dieci.querySelectorAll('.spec-item');
+            spec.forEach(function (it) {
+              var t = testo(it), n = +testo(it.querySelector('.pallina-lotto'));
+              if (/doppio/i.test(t)) ris.doppioNumeroSpeciale = n; else if (/oro/i.test(t)) ris.numeroSpeciale = n;
+            });
+          }
+          out.lotto = { dataEstrazione: dataTxt, risultati: ris };
+        }
+        if (box) {
+          var simboli = Array.prototype.map.call(box.querySelectorAll('.simb-card'), function (c) {
+            var num = '';
+            c.childNodes.forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) num = n.textContent.trim(); });
+            return { n: num, emoji: testo(c.querySelector('span')), nome: testo(c.querySelector('small')) };
+          });
+          var sigla = testo(box.querySelector('.simb-ruota-nome')).toUpperCase();
+          if (simboli.length === 5) out.simbolotto = { data: dataTxt, ruota: NOMI[sigla] || sigla, simboli: simboli };
+        }
+      }
+    } catch (e) { }
+
+    try {
+      if (S.millionday) {
+        var d4 = p.parseFromString(S.millionday, 'text/html');
+        var dataMD = '';
+        var m4 = testo(d4.querySelector('.info-concorso')).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (m4) dataMD = m4[3] + m4[2] + m4[1];
+        var blocchi = Array.prototype.map.call(d4.querySelectorAll('.blocco-orizzontale'), function (b) {
+          var oraTxt = (testo(b.querySelector('.orario-header')).match(/(\d{1,2})[.:](\d{2})/) || []);
+          var num = Array.prototype.map.call(b.querySelectorAll('.riga-numeri:not(.riga-extra) .pallina'), testo);
+          var ext = Array.prototype.map.call(b.querySelectorAll('.riga-extra .pallina'), testo);
+          return { ora: oraTxt[1] ? oraTxt[1] + ':' + oraTxt[2] : '', numeri: num, extra: ext };
+        });
+        if (dataMD && blocchi.length) out.millionday = { data: dataMD, blocchi: blocchi };
+      }
+    } catch (e) { }
+
+    cacheStat = { firma: firma, dati: out };
+    return out;
+  }
+
+  // ---------- schermate ----------
+  function rigaNumeri(sigla, celle, classeRiga) {
+    var r = el('div', 'ruota' + (classeRiga ? ' ' + classeRiga : '') + (sigla === 'RN' ? ' nazionale' : ''));
+    r.appendChild(el('div', 'nome', NOMI[sigla] || sigla));
+    celle.forEach(function (c) { r.appendChild(c); });
+    return r;
+  }
+
+  // L'estrazione piu' recente tra sito ufficiale e riserva (stampe.alecama.link)
+  function ultimaEstrazione() {
+    var uff = window.LOTTO_DATI;
+    var st = leggiStatistiche();
+    var ris = st && st.lotto;
+    if (uff && uff.dataEstrazione && (!ris || uff.dataEstrazione >= ris.dataEstrazione))
+      return { dataEstrazione: uff.dataEstrazione, risultati: uff.risultati || {}, fonte: FONTE_UFFICIALE };
+    if (ris) return { dataEstrazione: ris.dataEstrazione, risultati: ris.risultati,
+      fonte: 'Fonte: stampe.alecama.link (dati Lotto Italia) · Fa fede il Bollettino Ufficiale · Il gioco è vietato ai minori e può causare dipendenza patologica' };
+    return null;
+  }
+
+  // Le estrazioni prima di quella mostrata come ultima (1 = la precedente, 2 = quella prima, ...)
+  function estrazionePrecedente(k) {
+    var ultima = ultimaEstrazione();
+    if (!ultima) return null;
+    var tutte = {};
+    var uff = window.LOTTO_DATI;
+    if (uff && uff.dataEstrazione) {
+      tutte[uff.dataEstrazione] = uff.risultati;
+      if (Array.isArray(uff.precedenti)) uff.precedenti.forEach(function (x) {
+        if (x && x.dataEstrazione && x.risultati) tutte[x.dataEstrazione] = x.risultati;
+      });
+    }
+    var st = leggiStatistiche();
+    if (st && st.lotto && !tutte[st.lotto.dataEstrazione]) tutte[st.lotto.dataEstrazione] = st.lotto.risultati;
+    var date = Object.keys(tutte).filter(function (d) { return d < ultima.dataEstrazione; }).sort().reverse();
+    var d = date[k - 1];
+    return d ? { dataEstrazione: d, risultati: tutte[d], fonte: FONTE_UFFICIALE } : null;
+  }
+
+  function disegnaEstrazione(dati, titolo, prefisso, tema) {
+      var ris = dati.risultati || {};
+      var perSigla = {};
+      (ris.estrazione || []).forEach(function (x) { perSigla[x.ruota] = x.numeri; });
+      var righe = ORDINE.map(function (s) {
+        var numeri = perSigla[s] || [];
+        var celle = [];
+        for (var i = 0; i < 5; i++) celle.push(el('div', 'numero', numeri[i] != null ? numeri[i] : '–'));
+        return rigaNumeri(s, celle);
+      });
+      var box = null;
+      if (ris.numeriVincenti && ris.numeriVincenti.length) {
+        box = el('div', 'dieci');
+        var testa = el('div', 'testa');
+        var h = el('h2'); h.innerHTML = '<b>10eLotto</b> legato al Lotto';
+        testa.appendChild(h);
+        var sp = el('div', 'speciali');
+        if (ris.numeroSpeciale != null) {
+          var a = el('span', '', 'Numero Oro'); a.appendChild(el('span', 'n', ris.numeroSpeciale)); sp.appendChild(a);
+        }
+        if (ris.doppioNumeroSpeciale != null) {
+          var b = el('span', '', 'Doppio Oro'); b.appendChild(el('span', 'n', ris.doppioNumeroSpeciale)); sp.appendChild(b);
+        }
+        testa.appendChild(sp);
+        box.appendChild(testa);
+        var g = el('div', 'griglia');
+        ris.numeriVincenti.forEach(function (n) { g.appendChild(el('div', 'n', n)); });
+        box.appendChild(g);
+      }
+      return dueColonne(righe, box);
+  }
+
+  // ---------- meta' sinistra: sempre l'ultima estrazione ----------
+  var firmaUltima = '', versioneVista = '';
+  function disegnaUltima() {
+    var dati = ultimaEstrazione();
+    var firma = dati ? dati.dataEstrazione + '|' + dati.fonte + '|' + JSON.stringify(dati.risultati || {}) : '';
+    if (firma === firmaUltima) return;
+    firmaUltima = firma;
+    var fonte = document.getElementById('fonte');
+    if (!dati) return;
+    var g = giornoLungo(dataDaStringa(dati.dataEstrazione));
+    document.getElementById('dataSx').textContent = g.charAt(0).toUpperCase() + g.slice(1);
+    fonte.textContent = (dati.fonte === FONTE_UFFICIALE ? 'Fonti: lotto-italia.it' : 'Fonti: stampe.alecama.link (riserva)') +
+      ', stampe.alecama.link · Fa fede il Bollettino Ufficiale · Gioco vietato ai minori, può causare dipendenza patologica';
+    var main = document.getElementById('ultima');
+    main.innerHTML = '';
+    disegnaEstrazione(dati).forEach(function (b) { main.appendChild(b); });
+  }
+
+  var DISEGNA = {
+
+    feste: function () {
+      var d = new Date();
+      var oggi = '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+      var righe = FESTE.filter(function (f) { return f.fino >= oggi; });
+      if (!righe.length) return null;
+      impostaTesta('Estrazioni durante le <span>feste</span>', 'Lotto, 10eLotto e giochi collegati',
+                   'Fonte: lotto-italia.it · Il gioco è vietato ai minori e può causare dipendenza patologica');
+      var box = el('div', 'feste');
+      righe.forEach(function (f) {
+        var r = el('div', 'festa' + (f.orario ? ' orario' : '') + (f.fino === oggi ? ' oggi' : ''));
+        var q = el('div', 'quando', f.quando);
+        if (f.fino === oggi && f.orario) q.appendChild(el('span', 'bollino', 'OGGI'));
+        q.appendChild(el('small', '', f.perche));
+        r.appendChild(q);
+        r.appendChild(el('div', 'freccia', f.orario ? '🕕' : '→'));
+        var dopo = el('div', 'dopo');
+        if (f.orario) dopo.innerHTML = FESTE_ORARIO;
+        else {
+          dopo.textContent = f.dopo;
+          if (f.fino === oggi) dopo.appendChild(el('span', 'bollino', 'OGGI'));
+          dopo.appendChild(el('small', '', 'estrazione spostata'));
+        }
+        r.appendChild(dopo);
+        box.appendChild(r);
+      });
+      if (FESTE_NOTA && righe.some(function (f) { return f.fino >= '20261228' && !f.orario; }))
+        { var n = el('div', 'feste-nota'); n.innerHTML = FESTE_NOTA; box.appendChild(n); }
+      return [box];
+    },
+    precedenti: function () {
+      var ultima = ultimaEstrazione();
+      var lista = [1, 2, 3].map(estrazionePrecedente).filter(Boolean);
+      if (!ultima || !lista.length) return null;
+      var u = dataDaStringa(ultima.dataEstrazione);
+      impostaTesta('Estrazioni <span>precedenti</span>',
+                   'Le ' + (lista.length > 1 ? lista.length + ' ' : '') + 'prima di quella del ' +
+                   u.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }), FONTE_UFFICIALE, 'tema-prec');
+      var t = el('div', 'prec');
+      t.style.gridTemplateColumns = 'var(--prec-nome) repeat(' + lista.length + ', minmax(0, 1fr))';
+      t.appendChild(el('div', ''));
+      lista.forEach(function (x) {
+        var d = dataDaStringa(x.dataEstrazione);
+        var g = d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+        t.appendChild(el('div', 'prec-data', g.charAt(0).toUpperCase() + g.slice(1)));
+      });
+      var perData = lista.map(function (x) {
+        var m = {};
+        ((x.risultati || {}).estrazione || []).forEach(function (r) { m[r.ruota] = r.numeri; });
+        return m;
+      });
+      ORDINE.forEach(function (sigla) {
+        t.appendChild(el('div', 'prec-nome' + (sigla === 'RN' ? ' nazionale' : ''), NOMI[sigla]));
+        perData.forEach(function (m) {
+          var gruppo = el('div', 'prec-gruppo');
+          var numeri = m[sigla] || [];
+          for (var i = 0; i < 5; i++) gruppo.appendChild(el('span', '', numeri[i] != null ? numeri[i] : '–'));
+          t.appendChild(gruppo);
+        });
+      });
+      return [t];
+    },
+
+    ritardatari: function () {
+      var st = leggiStatistiche();
+      if (!st || !st.ritardatari) return null;
+      var R = st.ritardatari;
+      impostaTesta('Numeri <span>ritardatari</span>', R.info, FONTE_STAT);
+      var righe = ORDINE.map(function (s) {
+        var celle = (R.ruote[s] || []).slice(0, 5).map(function (x) {
+          var c = el('div', 'numero doppio' + (x.cento ? ' centenario' : ''));
+          c.appendChild(el('span', '', x.n));
+          c.appendChild(el('small', '', 'da ' + x.r));
+          return c;
+        });
+        while (celle.length < 5) celle.push(el('div', 'numero', '–'));
+        return rigaNumeri(s, celle);
+      });
+      var spiega = el('div', 'spiega');
+      spiega.innerHTML = '<div>Il <b>numero grande</b> è il ritardatario;<br>sotto, <b>da quante estrazioni</b> non esce su quella ruota.</div>' +
+                         '<div>In <b style="color:var(--arancio)">arancione</b>: assenti da 100 estrazioni o più.</div>';
+      return dueColonne(righe, spiega);
+    },
+
+    mese: function () {
+      var st = leggiStatistiche();
+      if (!st || !st.mese) return null;
+      var M = st.mese;
+      var conc = (M.info.match(/(\d+)\s*concorsi/) || [])[1];
+      impostaTesta('Più usciti a <span>' + M.mese + '</span>',
+                   'Storico dal 1871' + (conc ? ' · ' + conc + ' estrazioni di ' + M.mese : ''), FONTE_STAT);
+      var righe = ORDINE.map(function (s) {
+        var x = M.ruote[s] || { freq: [], ambo: '', terno: '' };
+        var celle = [0, 1, 2].map(function (i) { return el('div', 'numero', x.freq[i] || '–'); });
+        celle.push(el('div', 'numero testo', (x.ambo || '–').replace(/-/g, '\u2009·\u2009')));
+        celle.push(el('div', 'numero testo', (x.terno || '–').replace(/-/g, '\u2009·\u2009')));
+        return rigaNumeri(s, celle, 'mese');
+      });
+      var spiega = el('div', 'spiega');
+      spiega.innerHTML = '<div>Per ogni ruota: i <b>3 numeri</b> usciti più spesso nelle estrazioni di ' + M.mese +
+                         ' dal 1871, poi l\'<b>ambo</b> e il <b>terno</b> più frequenti.</div>';
+      return dueColonne(righe, spiega);
+    },
+
+    millionday: function () {
+      var st = leggiStatistiche();
+      if (!st || !st.millionday) return null;
+      var Z = st.millionday;
+      impostaTesta('<span>MillionDay</span>', 'Estrazioni di ' + giornoLungo(dataDaStringa(Z.data)),
+                   FONTE_STAT, 'tema-md');
+      var box = el('div', 'md');
+      Z.blocchi.forEach(function (b) {
+        var c = el('div', 'md-blocco');
+        var o = el('div', 'md-ora'); o.innerHTML = 'Estrazione delle <span>' + (b.ora || '') + '</span>';
+        c.appendChild(o);
+        if (b.numeri.length) {
+          c.appendChild(el('div', 'md-etichetta', 'Numeri vincenti'));
+          var g = el('div', 'md-palline');
+          b.numeri.forEach(function (n) { g.appendChild(el('div', 'md-palla', n)); });
+          c.appendChild(g);
+          if (b.extra.length) {
+            var t = el('div', 'md-extra-titolo'); t.innerHTML = '<b>Ex</b><i>tra</i>';
+            c.appendChild(t);
+            var gx = el('div', 'md-palline extra');
+            b.extra.forEach(function (n) { gx.appendChild(el('div', 'md-palla', n)); });
+            c.appendChild(gx);
+          }
+        } else {
+          var a = el('div', 'md-attesa');
+          a.innerHTML = 'In attesa dell\'estrazione<br>delle <b>' + (b.ora || '') + '</b>';
+          c.appendChild(a);
+        }
+        box.appendChild(c);
+      });
+      return [box];
+    },
+
+    simbolotto: function () {
+      var st = leggiStatistiche();
+      var dati = ultimaEstrazione();
+      if (!st || !st.simbolotto || !dati) return null;
+      // mostra il SimbolLotto solo se si riferisce all'ultima estrazione
+      if (st.simbolotto.data !== dati.dataEstrazione) return null;
+      var Z = st.simbolotto;
+      impostaTesta('<span>SimbolLotto</span>', 'Estrazione di ' + giornoLungo(dataDaStringa(Z.data)), FONTE_STAT);
+      var box = el('div', 'simbolotto');
+      var h = el('h2'); h.innerHTML = 'Ruota di <b>' + Z.ruota + '</b>';
+      box.appendChild(h);
+      var g = el('div', 'simboli');
+      Z.simboli.forEach(function (x) {
+        var c = el('div', 'simbolo');
+        c.appendChild(el('div', 'emoji', x.emoji));
+        c.appendChild(el('div', 'num', x.n));
+        c.appendChild(el('div', 'nome', x.nome));
+        g.appendChild(c);
+      });
+      box.appendChild(g);
+      return [box];
+    }
+  };
+
+  // ---------- rotazione ----------
+  function disponibili() {
+    return schermate.filter(function (n) { return durata(n) > 0; });
+  }
+
+  function mostra(nome) {
+    var blocchi = null;
+    try { blocchi = DISEGNA[nome](); } catch (e) { blocchi = null; }
+    if (!blocchi) return false;
+    applicaTesta();
+    var main = document.getElementById('contenuto');
+    main.innerHTML = '';
+    blocchi.forEach(function (b) { main.appendChild(b); });
+    var pt = document.getElementById('puntini');
+    pt.innerHTML = '';
+    disponibili().forEach(function (n) { pt.appendChild(el('i', n === nome ? 'attivo' : '')); });
+    return true;
+  }
+
+  function prossima() {
+    var lista = disponibili();
+    var main = document.getElementById('contenuto');
+    for (var tentativi = 0; tentativi < lista.length; tentativi++) {
+      var nome = lista[indice % lista.length];
+      indice++;
+      var prova = DISEGNA[nome] && (function () { try { return DISEGNA[nome](); } catch (e) { return null; } })();
+      if (prova) {
+        main.classList.add('nascosto');
+        setTimeout(function (n) { return function () { mostra(n); main.classList.remove('nascosto'); }; }(nome), 600);
+        timer = setTimeout(prossima, durata(nome) * 1000);
+        return;
+      }
+    }
+    // nessun dato disponibile: riprova tra poco
+    timer = setTimeout(prossima, 5000);
+  }
+
+  // ---------- caricamento dati ----------
+  function aggiornaStato() {
+    var dati = window.LOTTO_DATI;
+    var S = window.LOTTO_STATISTICHE;
+    var stato = document.getElementById('stato');
+    var tUff = dati && dati.controllato ? new Date(dati.controllato) : null;
+    var tStat = S && S.scaricato ? new Date(S.scaricato) : null;
+    if (!tUff && !tStat) { stato.textContent = ''; return; }
+    var adesso = Date.now();
+    var okUff = tUff && (adesso - tUff.getTime()) / 60000 <= 40;
+    var okStat = tStat && (adesso - tStat.getTime()) / 60000 <= 150;
+    var controllo = okUff ? tUff : (okStat ? tStat : (tUff && (!tStat || tUff > tStat) ? tUff : tStat));
+    if (!okUff && !okStat) {
+      stato.className = 'stato problema';
+      stato.textContent = '⚠ Nessun aggiornamento dalle ' + ora(controllo) + ' del ' +
+        controllo.toLocaleDateString('it-IT') + ': controllare internet e il programma di aggiornamento';
+    } else {
+      stato.className = 'stato';
+      stato.textContent = 'Ultimo controllo: ' + ora(controllo);
+    }
+  }
+
+  function caricaScript(nome, fatto) {
+    var id = 'script-' + nome;
+    var vecchio = document.getElementById(id);
+    if (vecchio) vecchio.remove();
+    var s = document.createElement('script');
+    s.id = id;
+    s.src = nome + '.js?t=' + Date.now();
+    s.onload = s.onerror = function () { if (fatto) fatto(); };
+    document.body.appendChild(s);
+  }
+
+  var ultimaEstrazioneVista = '';
+  function leggiDati() {
+    caricaScript('statistiche', function () { caricaScript('dati', dopoDati); });
+  }
+  function dopoDati() {
+      aggiornaStato();
+      disegnaUltima();
+      // il programma ha scaricato una versione nuova della pagina: ricarica
+      var v = window.LOTTO_DATI && window.LOTTO_DATI.versionePagina;
+      if (v) { if (versioneVista && v !== versioneVista) location.reload(); versioneVista = v; }
+  }
+
+  function minutiDa(hhmm) { var p = hhmm.split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function controllaOrario() {
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    var giorno = ['domenica', 'lunedi', 'martedi', 'mercoledi', 'giovedi', 'venerdi', 'sabato'][d.getDay()];
+    var data = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var o = data in ORARIO_SPECIALE ? ORARIO_SPECIALE[data] : ORARIO_SCHERMO[giorno];
+    var acceso = false;
+    for (var i = 0; o && i + 1 < o.length; i += 2)
+      if (m >= minutiDa(o[i]) && m < minutiDa(o[i + 1])) acceso = true;
+    document.getElementById('notte').style.display = acceso ? 'none' : 'block';
+  }
+
+  function orologio() {
+    document.getElementById('orologio').textContent =
+      new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  orologio();
+  setInterval(orologio, 10000);
+  controllaOrario();
+  setInterval(controllaOrario, 30000);
+  leggiDati();
+  setInterval(leggiDati, 30000);
+  setTimeout(function () { if (!timer) prossima(); }, 3000);
+  // Ricarica completa ogni 6 ore, per sicurezza
+  setTimeout(function () { location.reload(); }, 6 * 60 * 60 * 1000);
+</script>
+</body>
+</html>
