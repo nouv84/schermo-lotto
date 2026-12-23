@@ -1,0 +1,129 @@
+SCHERMO ESTRAZIONI DEL LOTTO - ISTRUZIONI
+==========================================
+
+COSA FA
+-------
+Lo schermo e' diviso in due meta':
+  - A SINISTRA, sempre fissa: l'ultima estrazione del Lotto
+    (11 ruote + 10eLotto legato al Lotto).
+  - A DESTRA, a rotazione, queste schermate:
+     1. le 3 estrazioni precedenti, in un'unica tabella con la data in
+        cima a ogni colonna (striscia in alto grigio-blu)
+     2. estrazioni durante le feste (giorni spostati e orari anticipati);
+        ogni riga sparisce da sola quando il giorno e' passato, e dopo il
+        31 dicembre sparisce tutta la schermata
+     3. MillionDay di oggi (estrazioni delle 13:00 e delle 20:30)
+     4. numeri ritardatari per ogni ruota
+     5. numeri piu' usciti nel mese in corso (storico dal 1871)
+     6. SimbolLotto dell'ultima estrazione
+Dopo ogni estrazione i numeri nuovi compaiono da soli, di solito entro
+pochi minuti da quando sono pubblicati su lotto-italia.it.
+Le schermate 3-6 vengono da stampe.alecama.link. Il MillionDay viene
+controllato ogni 15 minuti dopo le 13:00 e dopo le 20:30; le statistiche
+ogni 2 ore (i ritardatari di solito si aggiornano il mattino dopo
+l'estrazione).
+Se il sito ufficiale non risponde, l'estrazione del Lotto viene presa
+da stampe.alecama.link (in basso a destra cambia la scritta "Fonte").
+
+AGGIORNAMENTI AUTOMATICI DELLO SCHERMO: una volta all'ora il programma
+controlla su GitHub (github.com/nouv84/schermo-lotto) se c'e' una versione
+nuova della pagina o del programma stesso. Se c'e', la scarica da solo e
+lo schermo si ricarica con la novita': non serve piu' la chiavetta.
+Ogni file scaricato viene controllato prima di sostituire quello vecchio;
+se qualcosa non va, resta la versione di prima. Le novita' arrivano entro
+circa un'ora e mezza da quando vengono pubblicate.
+
+Non serve installare nessun programma: si usano solo PowerShell ed Edge,
+che sono gia' presenti in Windows 10 e 11.
+
+
+INSTALLAZIONE (una volta sola)
+------------------------------
+1. Scaricare il file "LottoSchermo.zip" direttamente sul mini PC con Edge
+   da questo indirizzo:
+     github.com/nouv84/schermo-lotto/raw/main/LottoSchermo.zip
+   (oppure copiarlo con una chiavetta USB).
+
+2. PRIMA di estrarlo: tasto destro sul file zip > Proprieta'.
+   Se in basso c'e' la casella "Sblocca", metterci la spunta e premere OK.
+   (Cosi' Windows non blocca i file scaricati da internet.)
+
+3. Tasto destro sul file zip > "Estrai tutto..." e come destinazione
+   scrivere:   C:\
+   Alla fine deve esistere la cartella  C:\LottoSchermo  con dentro
+   i file AVVIA.bat, aggiorna.ps1, schermo.html.
+
+4. Provarlo: aprire C:\LottoSchermo e fare doppio clic su AVVIA.bat.
+   Dopo circa 30 secondi si apre la pagina a schermo intero con i numeri.
+   - Se Windows mostra "Windows ha protetto il PC": cliccare
+     "Ulteriori informazioni" e poi "Esegui comunque".
+   - Per chiudere la pagina: tasti  Alt + F4.
+
+
+FARLO PARTIRE DA SOLO ALL'ACCENSIONE
+------------------------------------
+5. Premere i tasti  Windows + R , scrivere   shell:startup   e premere Invio.
+   Si apre la cartella "Esecuzione automatica".
+
+6. In un'altra finestra aprire C:\LottoSchermo. Tenendo premuto il tasto
+   ALT, trascinare AVVIA.bat dentro la cartella "Esecuzione automatica":
+   viene creato un collegamento. Da ora parte da solo a ogni accensione.
+
+
+EVITARE CHE LO SCHERMO SI SPENGA
+--------------------------------
+7. Impostazioni > Sistema > Alimentazione (o "Alimentazione e sospensione"):
+   - "Spegni lo schermo dopo":           Mai
+   - "Metti il dispositivo in sospensione dopo":   Mai
+
+8. (Consigliato) Se all'accensione Windows chiede la password, conviene
+   attivare l'accesso automatico, altrimenti lo schermo resta fermo sulla
+   schermata di accesso finche' qualcuno non la inserisce.
+
+
+USO QUOTIDIANO
+--------------
+- Basta accendere il mini PC e lo schermo: fa tutto da solo.
+- In basso a sinistra c'e' scritto "Ultimo controllo: ore ...".
+  Se compare una scritta ROSSA ("Nessun aggiornamento dalle ..."),
+  il mini PC non riesce a collegarsi: controllare internet, oppure
+  spegnere e riaccendere il mini PC.
+- Il file  C:\LottoSchermo\registro.txt  annota ogni aggiornamento e
+  ogni errore: utile se qualcosa non va.
+
+
+SCHERMO NERO DI NOTTE
+---------------------
+Fuori dall'orario del negozio la pagina diventa tutta nera. E' accesa
+dal lunedi' al sabato dalle 7:15 alle 19:45, la domenica dalle 9:00
+alle 12:30. Le domeniche 20 e 27 dicembre 2026 e 3 gennaio 2027 anche
+dalle 16:00 alle 19:30. Il 25 e 26 dicembre e il 1 gennaio resta nera
+tutto il giorno. Sul televisore OLED il nero spegne i pixel e
+lo protegge dalle immagini "stampate". Il mini PC resta acceso e continua
+ad aggiornare i numeri. Gli orari si cambiano in schermo.html, parte
+"IMPOSTAZIONI" (ORARIO_SCHERMO: un orario per ogni giorno; per un
+giorno di chiusura si scrive null) e ORARIO_SPECIALE (date con un
+orario diverso dal solito).
+Consigliato comunque: spegnere il televisore col telecomando alla chiusura.
+
+
+CAMBIARE LA DURATA DELLE SCHERMATE
+----------------------------------
+Aprire schermo.html con il Blocco note (tasto destro > Apri con >
+Blocco note) e cercare la parte "IMPOSTAZIONI": ci sono i secondi per
+ogni schermata. Mettendo 0 una schermata non viene piu' mostrata.
+Salvare e riavviare il mini PC.
+
+
+NOTE
+----
+- I numeri vengono dal sito ufficiale lotto-italia.it. Per qualsiasi
+  verifica fa fede il Bollettino Ufficiale.
+- Se in futuro il sito lotto-italia.it cambia il suo funzionamento, i numeri
+  potrebbero smettere di aggiornarsi (comparira' la scritta rossa):
+  in quel caso il programma andra' adattato.
+- Le date delle feste sono scritte in schermo.html (parte "IMPOSTAZIONI",
+  elenco FESTE) e in aggiorna.ps1 (all'inizio): nei giorni spostati e alle
+  18:30 del 24 e 31 dicembre il programma controlla piu' spesso.
+- Se stampe.alecama.link cambia o non e' raggiungibile, le schermate delle
+  statistiche vengono semplicemente saltate e resta l'estrazione.
